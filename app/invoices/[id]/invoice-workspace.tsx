@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, FileSearch, Loader2, ShieldAlert } from "lucide-react";
 import { evaluateInvoiceRisk, overallRisk } from "@/lib/domain/risk-engine";
@@ -28,7 +28,7 @@ export function InvoiceWorkspace({ scenario }: { scenario: InvoiceScenario }) {
   const [followedUp, setFollowedUp] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
-  const hydrated = useRef(false);
+  const [hydrated, setHydrated] = useState(false);
 
   // One-time hydration from localStorage on mount; not a reactive sync of
   // in-React state, so react-hooks/set-state-in-effect doesn't apply here.
@@ -45,14 +45,14 @@ export function InvoiceWorkspace({ scenario }: { scenario: InvoiceScenario }) {
       setShowDraft(persisted.showDraft);
       setFollowedUp(persisted.followedUp);
     }
-    hydrated.current = true;
+    setHydrated(true);
     // Intentionally runs once per mounted invoice id.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [invoice.id]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
-    if (!hydrated.current) return;
+    if (!hydrated) return;
     saveInvoiceState(invoice.id, {
       diagnosed: stage !== "idle",
       investigation,
@@ -60,7 +60,7 @@ export function InvoiceWorkspace({ scenario }: { scenario: InvoiceScenario }) {
       showDraft,
       followedUp
     });
-  }, [invoice.id, stage, investigation, draftText, showDraft, followedUp]);
+  }, [invoice.id, hydrated, stage, investigation, draftText, showDraft, followedUp]);
 
   const overdue = isOverdue(invoice.dueDate);
   const overdueDays = daysOverdue(invoice.dueDate);
