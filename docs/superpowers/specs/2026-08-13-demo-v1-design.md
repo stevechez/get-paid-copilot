@@ -24,14 +24,34 @@ same as today.
   added previously — only the *fallback* content generation changes (see below), because it
   was hardcoded to one invoice's numbers and would now be wrong for the other five.
 
+## Framing constraint: money recovery, not a generic AI invoice analyzer
+
+The product's job is getting the user paid, not producing generic invoice insights. This
+constrains the dashboard specifically:
+
+- The dashboard leads with a **money summary strip above the table**, not just a list:
+  total outstanding across all unpaid invoices, and a "$ at risk" figure (sum of amounts on
+  invoices with ≥1 finding — i.e. invoices with something plausibly between them and getting
+  paid). This is the first thing on the page, mirroring `PRODUCT_SPEC.md`'s own primary
+  hierarchy (amount/status before anything else).
+- **Rows are sorted by risk, highest first** (HIGH → MEDIUM/LOW → ON TRACK/PAID), not by invoice
+  number or alphabetically. This directly executes the product's stated promise — "find the
+  invoices most likely to get stuck" — rather than making the user hunt across a neutral table.
+- No generic "insights" / "analytics" / "AI-generated summary" framing anywhere in UI copy, on
+  the dashboard or the workspace. Every finding, recommended action, and draft email already
+  reads as "here's what's between you and getting paid" (per `AI_GUARDRAILS.md`'s existing
+  language rules) — this is a constraint to hold onto while writing any new copy for the
+  dashboard, not a change to the guardrails themselves.
+
 ## Routes
 
-- `/` — **Dashboard** (rewrite of today's `app/page.tsx`). Table of all 6 invoices: invoice
-  number, vendor, project, amount, due date / days-overdue-or-on-track, and a deterministic
-  risk badge (HIGH/MEDIUM/LOW/ON TRACK, computed live via the existing risk engine — never
-  persisted, always freshly computed since it's free and instant). Also shows, per row, whether
-  that invoice has been investigated and whether it's been marked followed-up (read from
-  localStorage). Clicking a row navigates to `/invoices/[id]`.
+- `/` — **Dashboard** (rewrite of today's `app/page.tsx`). A money summary strip (total
+  outstanding, total $ at risk — see framing constraint above) above a table of all 6 invoices,
+  **sorted by risk descending**: invoice number, vendor, project, amount, due date /
+  days-overdue-or-on-track, and a deterministic risk badge (HIGH/MEDIUM/LOW/ON TRACK, computed
+  live via the existing risk engine — never persisted, always freshly computed since it's free
+  and instant). Also shows, per row, whether that invoice has been investigated and whether it's
+  been marked followed-up (read from localStorage). Clicking a row navigates to `/invoices/[id]`.
 - `/invoices/[id]` — the investigation workspace. `app/invoices/[id]/page.tsx` is a server
   component: looks up the scenario by id, calls `notFound()` (Next's standard 404) if the id
   doesn't match a seeded invoice, then renders `InvoiceWorkspace` (client component) with the
@@ -234,7 +254,8 @@ No test framework in this project (unchanged from before — manual verification
 `HANDOFF_TO_CLAUDE.md`). Verification pass after implementation:
 
 1. `pnpm build` and `pnpm lint` clean.
-2. Dashboard shows all 6 invoices with correct, varied risk badges (one of each: HIGH×3 with
+2. Dashboard shows the money summary strip (correct sum of outstanding / at-risk totals) above
+   all 6 invoices, sorted HIGH risk first, with correct, varied risk badges (one of each: HIGH×3 with
    different finding combos, LOW, LOW/receipt-confirmed, ON TRACK).
 3. For at least the flagship (INV-2024-089) and one new invoice: full click-through — Run
    Diagnostic → Run Investigation → Generate Draft → edit the draft → Copy Email → Mark GC
