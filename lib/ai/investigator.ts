@@ -119,9 +119,10 @@ function deterministicFallback(input: Input): InvestigationResult {
   }
 
   const conditionSentences = findings.map((finding) => finding.description).join(" ");
-  const overdueClause = isOverdue(invoice.dueDate)
-    ? `, which our records show as ${daysOverdue(invoice.dueDate)} days past due`
-    : "";
+  const overdueClause =
+    isOverdue(invoice.dueDate) && invoice.status !== "paid"
+      ? `, which our records show as ${daysOverdue(invoice.dueDate)} days past due`
+      : "";
 
   return {
     summary:
