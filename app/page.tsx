@@ -223,8 +223,13 @@ export default function Home() {
 
                 {stage === "investigated" && investigation && (
                   <div className="mt-6 rounded-xl border border-zinc-800 bg-zinc-900/30 p-5">
-                    <div className="mb-2 text-xs font-semibold tracking-widest text-zinc-500">
+                    <div className="mb-2 flex items-center gap-2 text-xs font-semibold tracking-widest text-zinc-500">
                       AI INVESTIGATION
+                      {investigation.source === "fallback" && (
+                        <span className="rounded-full border border-amber-800/60 px-2 py-0.5 text-[10px] font-medium tracking-normal text-amber-400">
+                          DETERMINISTIC FALLBACK — MODEL UNAVAILABLE
+                        </span>
+                      )}
                     </div>
                     <p className="text-sm leading-6 text-zinc-300">{investigation.summary}</p>
                     <div className="mt-4 inline-flex rounded-full border border-zinc-700 px-3 py-1 text-xs text-zinc-400">

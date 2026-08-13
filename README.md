@@ -86,17 +86,21 @@ Open http://localhost:3000.
 
 ## AI configuration
 
-The AI provider should be isolated behind a small server-side function.
-
-Use an environment variable such as:
+The AI provider is isolated behind `lib/ai/investigator.ts`, called only from the server-side
+`app/api/investigate` route handler. It routes through the Vercel AI Gateway using a plain
+`"provider/model"` string — no provider SDK installed directly.
 
 ```bash
-OPENAI_API_KEY=
+AI_GATEWAY_API_KEY=      # for local dev without a linked Vercel project
+AI_GATEWAY_MODEL=        # optional override, defaults to anthropic/claude-sonnet-5
 ```
 
 Never expose API keys to the browser.
 
-If no API key is configured, the app should still be usable in demo mode with a clearly labeled deterministic fallback/mock investigation. Do not make the UI crash because AI is unavailable.
+If no key is configured, the model call fails, or the model's response fails evidence-grounding
+validation, the app falls back to a clearly labeled deterministic investigation
+(`InvestigationResult.source === "fallback"`) rather than crashing or silently presenting scripted
+text as a live AI response.
 
 ## Implementation order
 

@@ -47,4 +47,9 @@ export type InvestigationResult = {
     subject: string;
     body: string;
   };
+  // "ai" when a real model call produced this result, "fallback" when the
+  // deterministic canned response was used instead (no model configured,
+  // the call failed, or its output failed validation). The UI should
+  // disclose "fallback" rather than presenting it as a live AI response.
+  source: "ai" | "fallback";
 };
