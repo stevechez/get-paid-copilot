@@ -290,11 +290,17 @@ export function InvoiceWorkspace({ scenario }: { scenario: InvoiceScenario }) {
                     <div className="mb-2 flex items-center gap-2 text-xs font-semibold tracking-widest text-zinc-500">
                       AI INVESTIGATION
                       {investigation.source === "fallback" && (
-                        <span className="rounded-full border border-amber-800/60 px-2 py-0.5 text-[10px] font-medium tracking-normal text-amber-400">
-                          DETERMINISTIC FALLBACK — MODEL UNAVAILABLE
+                        <span className="rounded-full border border-zinc-700 px-2 py-0.5 text-[10px] font-medium tracking-normal text-zinc-400">
+                          AI ENRICHMENT UNAVAILABLE
                         </span>
                       )}
                     </div>
+                    {investigation.source === "fallback" && (
+                      <p className="mb-3 text-xs leading-5 text-zinc-500">
+                        Completed by the deterministic investigation engine. AI-generated enrichment is
+                        unavailable in this environment — the findings and evidence above are unaffected.
+                      </p>
+                    )}
                     <p className="text-sm leading-6 text-zinc-300">{investigation.summary}</p>
                     <div className="mt-4 inline-flex rounded-full border border-zinc-700 px-3 py-1 text-xs text-zinc-400">
                       CAUSALITY: {investigation.causalityStatus.toUpperCase()}
