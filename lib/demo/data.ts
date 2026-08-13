@@ -150,8 +150,3 @@ export const demoScenarios: InvoiceScenario[] = [
 export function getScenario(id: string): InvoiceScenario | undefined {
   return demoScenarios.find((scenario) => scenario.invoice.id === id);
 }
-
-// Backward compatibility: export first scenario data as the original single-invoice exports
-export const demoInvoice = demoScenarios[0].invoice;
-export const demoFacts = demoScenarios[0].facts;
-export const demoEvidence = demoScenarios[0].evidence;
