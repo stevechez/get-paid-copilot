@@ -2,6 +2,7 @@ import { generateText, Output } from "ai";
 import { z } from "zod";
 import type { Evidence, Invoice, PaymentFact, RiskFinding, InvestigationResult } from "@/lib/domain/types";
 import { daysOverdue, isOverdue } from "@/lib/domain/reference-date";
+import { overallRisk } from "@/lib/domain/risk-engine";
 
 // AI Gateway "provider/model" slug — routes automatically, no provider SDK needed.
 // Override with AI_GATEWAY_MODEL if you want a different model.
@@ -106,6 +107,27 @@ function deterministicFallback(input: Input): InvestigationResult {
       summary: `The records show no outstanding payment risk conditions for ${invoice.invoiceNumber}.`,
       causalityStatus: "unverified",
       findings: [],
+      recommendedAction: `No action appears necessary based on current records for ${invoice.invoiceNumber}.`,
+      draftEmail: {
+        subject: `Payment Status — Invoice ${invoice.invoiceNumber}`,
+        body:
+          `Hi [Contact],\n\nI wanted to confirm the status of Invoice ${invoice.invoiceNumber} for ` +
+          `$${invoice.amount.toLocaleString()}. Our records show no outstanding issues on our end. ` +
+          `Please let us know if there's anything further needed from us.\n\nThank you,`
+      },
+      source: "fallback"
+    };
+  }
+
+  if (overallRisk(findings) === "low") {
+    const conditionSentences = findings.map((finding) => finding.description).join(" ");
+    return {
+      summary: `The records show no payment blockers for ${invoice.invoiceNumber}. ${conditionSentences}`,
+      causalityStatus: "unverified",
+      findings: findings.map((finding) => ({
+        text: finding.description,
+        evidenceIds: finding.evidenceIds
+      })),
       recommendedAction: `No action appears necessary based on current records for ${invoice.invoiceNumber}.`,
       draftEmail: {
         subject: `Payment Status — Invoice ${invoice.invoiceNumber}`,

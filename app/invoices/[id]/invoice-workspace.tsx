@@ -68,6 +68,7 @@ export function InvoiceWorkspace({ scenario }: { scenario: InvoiceScenario }) {
   const risk = stage === "idle" ? null : overallRisk(findings);
   const waiverRequired = facts.some((fact) => fact.key === "waiver_required" && fact.value === true);
   const waiverMissing = facts.some((fact) => fact.key === "waiver_status" && fact.value === "missing");
+  const hasBlockingFindings = findings.length > 0 && overallRisk(findings) !== "low";
 
   function runDiagnostic() {
     setFindings(evaluateInvoiceRisk(invoice, facts, evidence));
@@ -196,13 +197,15 @@ export function InvoiceWorkspace({ scenario }: { scenario: InvoiceScenario }) {
 
             {stage !== "idle" && (
               <>
-                {findings.length === 0 ? (
+                {!hasBlockingFindings ? (
                   <div className="mb-5 rounded-xl border border-emerald-900/60 bg-emerald-950/20 p-5">
                     <div className="mb-2 text-xs font-semibold tracking-widest text-emerald-400">
-                      NO PAYMENT RISK CONDITIONS DETECTED
+                      {findings.length === 0 ? "NO PAYMENT RISK CONDITIONS DETECTED" : "NO BLOCKING PAYMENT CONDITIONS DETECTED"}
                     </div>
                     <p className="text-sm leading-6 text-zinc-400">
-                      The current records do not show any unresolved conditions affecting this invoice.
+                      {findings.length === 0
+                        ? "The current records do not show any unresolved conditions affecting this invoice."
+                        : "The current records do not show any conditions likely to be blocking payment."}
                     </p>
                   </div>
                 ) : (
