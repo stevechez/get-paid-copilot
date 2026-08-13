@@ -1,6 +1,7 @@
 import { generateText, Output } from "ai";
 import { z } from "zod";
 import type { Evidence, Invoice, PaymentFact, RiskFinding, InvestigationResult } from "@/lib/domain/types";
+import { daysOverdue, isOverdue } from "@/lib/domain/reference-date";
 
 // AI Gateway "provider/model" slug — routes automatically, no provider SDK needed.
 // Override with AI_GATEWAY_MODEL if you want a different model.
@@ -48,7 +49,7 @@ export async function investigateInvoice(input: Input): Promise<InvestigationRes
     // down the investigation. Preserve the deterministic diagnostic and fall
     // back to a known-safe, evidence-grounded response instead.
     console.error("AI investigation unavailable, using deterministic fallback:", error);
-    return deterministicFallback();
+    return deterministicFallback(input);
   }
 }
 
@@ -97,35 +98,51 @@ function validate(output: z.infer<typeof investigationSchema>, evidence: Evidenc
   return { ...output, source: "ai" };
 }
 
-function deterministicFallback(): InvestigationResult {
+function deterministicFallback(input: Input): InvestigationResult {
+  const { invoice, findings } = input;
+
+  if (findings.length === 0) {
+    return {
+      summary: `The records show no outstanding payment risk conditions for ${invoice.invoiceNumber}.`,
+      causalityStatus: "unverified",
+      findings: [],
+      recommendedAction: `No action appears necessary based on current records for ${invoice.invoiceNumber}.`,
+      draftEmail: {
+        subject: `Payment Status — Invoice ${invoice.invoiceNumber}`,
+        body:
+          `Hi [Contact],\n\nI wanted to confirm the status of Invoice ${invoice.invoiceNumber} for ` +
+          `$${invoice.amount.toLocaleString()}. Our records show no outstanding issues on our end. ` +
+          `Please let us know if there's anything further needed from us.\n\nThank you,`
+      },
+      source: "fallback"
+    };
+  }
+
+  const conditionSentences = findings.map((finding) => finding.description).join(" ");
+  const overdueClause = isOverdue(invoice.dueDate)
+    ? `, which our records show as ${daysOverdue(invoice.dueDate)} days past due`
+    : "";
+
   return {
     summary:
-      "The records show an overdue $42,500 invoice, a required conditional waiver recorded as missing, and a referenced change order that remains pending GC signature. The available evidence does not establish which condition is causing the payment delay.",
+      `The records show ${findings.length} unresolved payment condition${findings.length === 1 ? "" : "s"} ` +
+      `for ${invoice.invoiceNumber}: ${conditionSentences} The available evidence does not establish ` +
+      `which condition is causing the payment delay.`,
     causalityStatus: "unverified",
-    findings: [
-      {
-        text: "The invoice is 18 days past its due date.",
-        evidenceIds: ["EV-001"]
-      },
-      {
-        text: "The required conditional waiver for the referenced change order is recorded as missing.",
-        evidenceIds: ["EV-003", "EV-004"]
-      },
-      {
-        text: "Change Order #3 remains pending GC signature.",
-        evidenceIds: ["EV-002", "EV-005"]
-      },
-      {
-        text: "The GC email says accounting is reviewing the latest pay application, but it does not identify a specific payment blocker.",
-        evidenceIds: ["EV-006"]
-      }
-    ],
+    findings: findings.map((finding) => ({
+      text: finding.description,
+      evidenceIds: finding.evidenceIds
+    })),
     recommendedAction:
-      "Ask the GC/accounting contact to confirm the current payment status and whether the missing waiver or pending change order is affecting release of this invoice.",
+      `Ask the GC/accounting contact to confirm the current payment status of ${invoice.invoiceNumber} ` +
+      `and whether the identified condition(s) are affecting release of payment.`,
     draftEmail: {
-      subject: "Payment Status — Invoice INV-2024-089",
+      subject: `Payment Status — Invoice ${invoice.invoiceNumber}`,
       body:
-        "Hi [Contact],\n\nI'm following up regarding Invoice INV-2024-089 for $42,500, which our records show as 18 days past due.\n\nCould you please confirm the current payment status and let us know whether any documentation is still required to release payment?\n\nWe also understand that Change Order #3 remains pending GC signature. Please let us know if that item is affecting payment of this invoice.\n\nThank you,"
+        `Hi [Contact],\n\nI'm following up regarding Invoice ${invoice.invoiceNumber} for ` +
+        `$${invoice.amount.toLocaleString()}${overdueClause}.\n\nCould you please confirm the current ` +
+        `payment status and let us know whether any documentation is still required to release payment?` +
+        `\n\nThank you,`
     },
     source: "fallback"
   };
