@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowRight, CheckCircle2, Check, FileSearch, Loader2, ShieldAlert } from "lucide-react";
 import { demoEvidence, demoFacts, demoInvoice } from "@/lib/demo/data";
 import { evaluateInvoiceRisk } from "@/lib/domain/risk-engine";
@@ -21,6 +21,7 @@ export default function Home() {
   const [showDraft, setShowDraft] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
+  const draftRef = useRef<HTMLTextAreaElement>(null);
 
   const daysOverdue = Math.round(
     (Date.parse("2026-08-13") - Date.parse(demoInvoice.dueDate)) / (1000 * 60 * 60 * 24)
@@ -47,7 +48,11 @@ export default function Home() {
 
   async function copyEmail() {
     if (!investigation) return;
-    const text = `Subject: ${investigation.draftEmail.subject}\n\n${investigation.draftEmail.body}`;
+    // Copy whatever is currently in the textarea, including any edits the
+    // user made — not the original AI-generated draft.
+    const text =
+      draftRef.current?.value ??
+      `Subject: ${investigation.draftEmail.subject}\n\n${investigation.draftEmail.body}`;
     try {
       if (navigator.clipboard) {
         await navigator.clipboard.writeText(text);
@@ -269,6 +274,7 @@ export default function Home() {
                   <div className="mt-5">
                     <div className="mb-2 text-xs font-semibold tracking-widest text-zinc-500">DRAFT EMAIL</div>
                     <textarea
+                      ref={draftRef}
                       className="h-56 w-full resize-none rounded-xl border border-zinc-800 bg-zinc-900/50 p-4 text-sm leading-6 text-zinc-300 focus:outline-none"
                       defaultValue={`Subject: ${investigation.draftEmail.subject}\n\n${investigation.draftEmail.body}`}
                     />
