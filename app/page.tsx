@@ -128,18 +128,22 @@ export default function Dashboard() {
                     <RiskBadge risk={row.risk} />
                   </td>
                   <td className="px-4 py-4">
-                    <div className="flex gap-2">
-                      {row.investigated && (
-                        <span className="rounded-full border border-zinc-700 px-2 py-0.5 text-xs text-zinc-400">
-                          Investigated
-                        </span>
-                      )}
-                      {row.followedUp && (
-                        <span className="rounded-full border border-emerald-800/60 px-2 py-0.5 text-xs text-emerald-400">
-                          Followed up
-                        </span>
-                      )}
-                    </div>
+                    {row.investigated || row.followedUp ? (
+                      <div className="flex gap-2">
+                        {row.investigated && (
+                          <span className="rounded-full border border-zinc-700 px-2 py-0.5 text-xs text-zinc-400">
+                            Investigated
+                          </span>
+                        )}
+                        {row.followedUp && (
+                          <span className="rounded-full border border-emerald-800/60 px-2 py-0.5 text-xs text-emerald-400">
+                            Followed up
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="text-xs text-zinc-600">Not reviewed</span>
+                    )}
                   </td>
                 </tr>
               ))}

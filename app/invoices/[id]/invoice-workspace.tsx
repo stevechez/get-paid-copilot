@@ -232,9 +232,9 @@ export function InvoiceWorkspace({ scenario }: { scenario: InvoiceScenario }) {
                           <span className="text-xs text-zinc-500">{SEVERITY_LABEL[finding.severity]}</span>
                         </div>
                         <p className="mt-2 text-sm leading-6 text-zinc-400">{finding.description}</p>
-                        <div className="mt-2 flex gap-2 text-xs font-mono text-zinc-600">
+                        <div className="mt-2 flex flex-wrap gap-1.5">
                           {finding.evidenceIds.map((id) => (
-                            <span key={id}>{id}</span>
+                            <EvidenceBadge key={id} id={id} />
                           ))}
                         </div>
                       </div>
@@ -248,7 +248,7 @@ export function InvoiceWorkspace({ scenario }: { scenario: InvoiceScenario }) {
                     {evidence.map((item) => (
                       <div key={item.id} className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-3">
                         <div className="mb-1 flex items-center gap-2 text-xs">
-                          <span className="font-mono text-zinc-500">{item.id}</span>
+                          <EvidenceBadge id={item.id} />
                           <span className="text-zinc-400">{item.label}</span>
                         </div>
                         <div className="text-sm text-zinc-300">&ldquo;{item.snippet}&rdquo;</div>
@@ -303,8 +303,10 @@ export function InvoiceWorkspace({ scenario }: { scenario: InvoiceScenario }) {
                       {investigation.findings.map((item, idx) => (
                         <div key={idx} className="text-sm leading-6 text-zinc-400">
                           <span className="text-zinc-300">{item.text}</span>{" "}
-                          <span className="font-mono text-xs text-zinc-600">
-                            [{item.evidenceIds.join(", ")}]
+                          <span className="inline-flex flex-wrap gap-1.5 align-middle">
+                            {item.evidenceIds.map((id) => (
+                              <EvidenceBadge key={id} id={id} />
+                            ))}
                           </span>
                           {item.evidenceIds.some((id) => !evidenceById.has(id)) && (
                             <span className="ml-2 text-xs text-red-400">unverified evidence reference</span>
@@ -332,26 +334,15 @@ export function InvoiceWorkspace({ scenario }: { scenario: InvoiceScenario }) {
                   <p className="text-sm leading-6 text-zinc-300">{investigation.recommendedAction}</p>
                 </div>
 
-                <button
-                  onClick={() => setFollowedUp((value) => !value)}
-                  className={`mt-3 w-full rounded-lg border px-4 py-2 text-sm ${
-                    followedUp
-                      ? "border-emerald-800/60 bg-emerald-950/20 text-emerald-400"
-                      : "border-zinc-700 text-zinc-300"
-                  }`}
-                >
-                  {followedUp ? "✓ GC Contacted" : "Mark GC Contacted"}
-                </button>
-
                 {!showDraft ? (
                   <button
                     onClick={() => setShowDraft(true)}
-                    className="mt-4 w-full rounded-lg bg-white px-4 py-3 text-sm font-medium text-black"
+                    className="mt-3 w-full rounded-lg bg-white px-4 py-3 text-sm font-medium text-black"
                   >
                     Generate Draft
                   </button>
                 ) : (
-                  <div className="mt-5">
+                  <div className="mt-3">
                     <div className="mb-2 text-xs font-semibold tracking-widest text-zinc-500">DRAFT EMAIL</div>
                     <textarea
                       value={draftText}
@@ -372,6 +363,17 @@ export function InvoiceWorkspace({ scenario }: { scenario: InvoiceScenario }) {
                     )}
                   </div>
                 )}
+
+                <button
+                  onClick={() => setFollowedUp((value) => !value)}
+                  className={`mt-4 w-full rounded-lg border px-4 py-2 text-sm ${
+                    followedUp
+                      ? "border-emerald-800/60 bg-emerald-950/20 text-emerald-400"
+                      : "border-zinc-700 text-zinc-300"
+                  }`}
+                >
+                  {followedUp ? "✓ GC Contacted" : "Mark GC Contacted"}
+                </button>
               </>
             )}
           </section>
@@ -411,4 +413,15 @@ function Fact({ label, value, danger = false }: { label: string; value: string; 
 
 function EmptyState({ text }: { text: string }) {
   return <p className="text-sm leading-6 text-zinc-600">{text}</p>;
+}
+
+// A citation, not a raw ID: every place a finding or AI claim references
+// supporting evidence renders it as one of these, visually tying it back to
+// the matching card in the Evidence list below.
+function EvidenceBadge({ id }: { id: string }) {
+  return (
+    <span className="rounded border border-zinc-700 bg-zinc-900/60 px-1.5 py-0.5 font-mono text-[11px] text-zinc-400">
+      {id}
+    </span>
+  );
 }
