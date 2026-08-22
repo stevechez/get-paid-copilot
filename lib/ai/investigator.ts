@@ -84,7 +84,7 @@ async function callModel(input: Input): Promise<InvestigationResult> {
 // application never supplied, or that skips required fields. Zod already
 // enforces the shape; this enforces the evidence-grounding guarantee that a
 // schema alone can't express.
-function validate(output: z.infer<typeof investigationSchema>, evidence: Evidence[]): InvestigationResult {
+export function validate(output: z.infer<typeof investigationSchema>, evidence: Evidence[]): InvestigationResult {
   const knownIds = new Set(evidence.map((item) => item.id));
   const citedIds = output.findings.flatMap((finding) => finding.evidenceIds);
   const hasUnknownEvidence = citedIds.some((id) => !knownIds.has(id));
